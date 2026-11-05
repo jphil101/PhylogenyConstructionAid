@@ -1,0 +1,14 @@
+{
+  "name": "phylogeny-construction-aid",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Interactive practice, checker, solution provider and tree visualizer for UPGMA, WPGMA, Neighbor Joining and Fitch-Margoliash.",
+  "scripts": {
+    "start": "python3 -m http.server 3000",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "keywords": ["bioinformatics", "phylogenetics", "upgma", "wpgma", "neighbor-joining", "fitch-margoliash", "education"],
+  "author": "Jeril Philip",
+  "license": "MIT"
+}

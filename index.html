@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phylogeny Construction Aid | UPGMA, WPGMA, Neighbor Joining & Fitch-Margoliash Practice</title>
+  <meta name="description" content="Interactive practice tool for distance-based phylogenetic tree construction. Work through UPGMA, WPGMA, Neighbor Joining and Fitch-Margoliash step by step: matrix reduction, Q-matrix, branch lengths, answer checking, hints, full worked solutions and tree visualization." />
+  <meta name="keywords" content="UPGMA, WPGMA, Neighbor Joining, NJ, Fitch-Margoliash, phylogenetic tree, distance matrix, Q matrix, bioinformatics, phylogenetics practice, tree construction, Newick" />
+  <meta name="author" content="Jeril Philip" />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#059669" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌳</text></svg>" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Phylogeny Construction Aid" />
+  <meta property="og:title" content="Phylogeny Construction Aid — UPGMA, WPGMA, NJ & Fitch-Margoliash" />
+  <meta property="og:description" content="Practise building phylogenetic trees from distance matrices step by step, with instant checking, hints, worked solutions and tree drawings." />
+  <meta name="twitter:card" content="summary" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Phylogeny Construction Aid",
+    "description": "Interactive practice, checker, solution provider and visualizer for UPGMA, WPGMA, Neighbor Joining and Fitch-Margoliash tree construction.",
+    "applicationCategory": "EducationalApplication",
+    "operatingSystem": "All modern web browsers",
+    "educationalLevel": ["Undergraduate", "Postgraduate", "Bioinformatics Exam Prep"],
+    "teaches": "UPGMA, WPGMA, Neighbor Joining, Fitch-Margoliash, distance-based phylogenetics",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+
+  <script>
+    // Apply the saved theme before first paint (no flash).
+    (function () {
+      try { var t = localStorage.getItem('phylo-aid:theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+
+  <!-- Vercel Web Analytics (cookieless). Harmless 404 when served elsewhere. -->
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">🌳</span>
+        <div>
+          <h1>Phylogeny Construction Aid</h1>
+          <div class="brand-sub">Practise · check · solve · visualise distance-based trees</div>
+        </div>
+      </div>
+
+      <div class="method-switch" role="radiogroup" aria-label="Tree construction method">
+        <label title="Unweighted Pair Group Method with Arithmetic mean"><input type="radio" name="method" value="upgma" checked /><span>UPGMA</span></label>
+        <label title="Weighted Pair Group Method with Arithmetic mean"><input type="radio" name="method" value="wpgma" /><span>WPGMA</span></label>
+        <label title="Neighbor Joining (Saitou & Nei)"><input type="radio" name="method" value="nj" /><span>Neighbor Joining</span></label>
+        <label title="Fitch-Margoliash sequential clustering"><input type="radio" name="method" value="fm" /><span>Fitch-Margoliash</span></label>
+      </div>
+
+      <div class="header-tools">
+        <select id="preset-select" class="form-input form-input-sm" aria-label="Load an example problem">
+          <option value="">📚 Load an example…</option>
+        </select>
+        <button type="button" id="btn-tutorial" class="btn btn-secondary btn-sm" title="Replay the guided tutorial">❓ Tutorial</button>
+        <button type="button" id="btn-theme" class="btn btn-secondary btn-sm btn-icon" title="Switch light / dark theme" aria-label="Switch light or dark theme">🌓</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <!-- Method banner -->
+    <section class="method-banner" id="method-banner" aria-live="polite">
+      <span class="method-badge" id="method-badge">UPGMA</span>
+      <div class="method-text" id="method-text"></div>
+    </section>
+
+    <!-- UPGMA / WPGMA naming disclaimer -->
+    <section class="disclaimer" id="disclaimer" role="note" aria-label="UPGMA versus WPGMA disclaimer">
+      <div class="disclaimer-icon" aria-hidden="true">⚠️</div>
+      <div class="disclaimer-body">
+        <strong>Heads-up: many courses teach WPGMA under the name “UPGMA”.</strong>
+        Lecture slides, textbooks, exam answer keys — and even Biopython's <code>DistanceTreeConstructor.upgma()</code> — often compute the new distance as the
+        <em>plain average</em> <code>(d(A,X) + d(B,X)) / 2</code>. That is <b>WPGMA</b>. True <b>UPGMA</b> weights by cluster size:
+        <code>(|A|·d(A,X) + |B|·d(B,X)) / (|A| + |B|)</code>. Both agree whenever the two merged clusters have the same number of taxa (e.g. the first merge),
+        so the difference only appears later on. <b>If your course's answers don't match the UPGMA tab, try the WPGMA tab.</b>
+        <div class="disclaimer-live" id="disclaimer-live"></div>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" id="btn-disclaimer-compare">⚖️ Compare UPGMA vs WPGMA</button>
+    </section>
+
+    <!-- Input -->
+    <section class="card" id="input-card" aria-label="Distance matrix input">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" class="tab is-active" data-tab="matrix" aria-selected="true">🔢 Distance matrix</button>
+        <button type="button" role="tab" class="tab" data-tab="seqs" aria-selected="false">🧬 From sequences</button>
+        <button type="button" role="tab" class="tab" data-tab="paste" aria-selected="false">📥 Paste / import</button>
+      </div>
+
+      <div class="tab-panel" data-panel="matrix">
+        <div class="editor-toolbar">
+          <div class="taxa-count">
+            <span class="field-label">Taxa</span>
+            <button type="button" class="btn btn-secondary btn-sm btn-icon" id="btn-taxa-minus" aria-label="Remove a taxon">−</button>
+            <span id="taxa-count" class="taxa-num">5</span>
+            <button type="button" class="btn btn-secondary btn-sm btn-icon" id="btn-taxa-plus" aria-label="Add a taxon">+</button>
+          </div>
+          <div class="random-group">
+            <span class="field-label">🎲 Random practice matrix</span>
+            <button type="button" class="btn btn-secondary btn-sm" data-random="ultrametric" title="Clock-like: UPGMA & WPGMA recover the true tree">Ultrametric</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-random="additive" title="Tree-like with unequal rates: NJ recovers the true tree">Additive</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-random="noisy" title="Additive plus noise: realistic, methods may disagree">Noisy</button>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-clear-matrix" title="Empty every distance">Clear values</button>
+        </div>
+        <p class="editor-help">Type the <b>lower triangle</b> (the upper half mirrors automatically). Click a name to rename a taxon. Values can be decimals.</p>
+        <div id="matrix-editor" class="matrix-editor"></div>
+        <div id="matrix-props" class="matrix-props" aria-live="polite"></div>
+      </div>
+
+      <div class="tab-panel hidden" data-panel="seqs">
+        <div class="seq-grid">
+          <div>
+            <label class="field-label" for="seq-input">Aligned sequences (FASTA, or one “name sequence” per line)</label>
+            <textarea id="seq-input" class="form-input mono" rows="7" spellcheck="false">&gt;Seq1
+ACGTACGTAC
+&gt;Seq2
+ACGTACGTTC
+&gt;Seq3
+ACGAACGATC
+&gt;Seq4
+TCGAACCATC
+&gt;Seq5
+TCGTTCCATG</textarea>
+          </div>
+          <div class="seq-options">
+            <label class="field-label" for="seq-model">Distance</label>
+            <select id="seq-model" class="form-input">
+              <option value="count">Mismatch count (Hamming)</option>
+              <option value="p">p-distance (proportion)</option>
+              <option value="jc">Jukes-Cantor (JC69)</option>
+              <option value="k2p">Kimura 2-parameter (K2P)</option>
+            </select>
+            <label class="field-label" for="seq-gaps">Gaps (“-”)</label>
+            <select id="seq-gaps" class="form-input">
+              <option value="ignore">Skip sites with a gap (pairwise deletion)</option>
+              <option value="count">Count a gap as a difference</option>
+            </select>
+            <button type="button" id="btn-seq-compute" class="btn btn-primary">Compute distance matrix →</button>
+          </div>
+        </div>
+        <div id="seq-output" class="seq-output"></div>
+      </div>
+
+      <div class="tab-panel hidden" data-panel="paste">
+        <label class="field-label" for="paste-input">Paste a matrix: full or lower-triangular, CSV / TSV / spaces, optional names (PHYLIP works too)</label>
+        <textarea id="paste-input" class="form-input mono" rows="7" spellcheck="false" placeholder="A
+B 5
+C 9 10
+D 9 10 8
+E 8 9 7 3"></textarea>
+        <div class="paste-actions">
+          <button type="button" id="btn-paste-import" class="btn btn-primary">Import matrix</button>
+          <button type="button" id="btn-export-csv" class="btn btn-secondary">⬇ Download current matrix (CSV)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Settings & actions -->
+    <section class="toolbar card" id="toolbar" aria-label="Settings and actions">
+      <div class="settings">
+        <label>Decimals
+          <select id="set-dp" class="form-input form-input-sm">
+            <option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option>
+          </select>
+        </label>
+        <label title="How close your answer must be to count as correct">Tolerance ±
+          <select id="set-tol" class="form-input form-input-sm">
+            <option value="0.001">0.001</option><option value="0.01" selected>0.01</option><option value="0.05">0.05</option><option value="0.1">0.1</option><option value="0.5">0.5</option>
+          </select>
+        </label>
+        <label id="set-nj-wrap" title="Both conventions pick the same pair">NJ matrix
+          <select id="set-nj" class="form-input form-input-sm">
+            <option value="Q">Q = (n−2)d − rᵢ − rⱼ</option>
+            <option value="M">M = d − (rᵢ+rⱼ)/(n−2)</option>
+          </select>
+        </label>
+        <label>Cluster names
+          <select id="set-labels" class="form-input form-input-sm">
+            <option value="nested">Nested (A,B)</option>
+            <option value="short">Short U1, U2…</option>
+          </select>
+        </label>
+        <label>Matrix view
+          <select id="set-view" class="form-input form-input-sm">
+            <option value="lower">Lower triangle</option>
+            <option value="full">Full square</option>
+          </select>
+        </label>
+        <label class="check-label" title="Also rewrite the unchanged cells of every reduced matrix"><input type="checkbox" id="set-strict" /> Strict (rewrite whole matrix)</label>
+      </div>
+      <div class="actions">
+        <button type="button" id="btn-restart" class="btn btn-secondary btn-sm" title="Start the practice again from step 1">↺ Restart</button>
+        <button type="button" id="btn-solution" class="btn btn-secondary btn-sm" title="Show every step worked out">👁️ Show Full Solution</button>
+        <button type="button" id="btn-compare" class="btn btn-secondary btn-sm" title="Build all four trees and compare them">⚖️ Compare Methods</button>
+        <button type="button" id="btn-report" class="btn btn-secondary btn-sm" title="Copy a text report of the full solution">📋 Copy Report</button>
+        <button type="button" id="btn-share" class="btn btn-secondary btn-sm" title="Copy a link to this exact problem">🔗 Share</button>
+      </div>
+    </section>
+
+    <!-- Practice board -->
+    <div class="practice-layout" id="practice">
+      <aside class="rough card" id="rough" aria-label="Rough work">
+        <div class="rough-head">
+          <span class="rough-title">📝 Rough work</span>
+          <span class="rough-step" id="rough-step">Step 1</span>
+        </div>
+        <div class="active-field" id="active-field"></div>
+        <div class="calc">
+          <label class="field-label" for="calc-input">🧮 Calculator</label>
+          <input type="text" id="calc-input" class="form-input mono" placeholder="(17 + 21) / 2" autocomplete="off" spellcheck="false" />
+          <div class="calc-out"><span id="calc-result" class="calc-result"></span><button type="button" id="calc-use" class="btn btn-secondary btn-sm">↳ Use in box</button></div>
+        </div>
+        <label class="field-label" for="rough-notes">Notes for this step</label>
+        <textarea id="rough-notes" class="form-input mono rough-notes" rows="7" spellcheck="false" placeholder="Scratch space — saved separately for each step."></textarea>
+        <p class="rough-tip">Tip: answer boxes accept arithmetic too — type <code>(39+41)/2</code>.</p>
+      </aside>
+
+      <section class="card board" aria-label="Practice board">
+        <div class="board-head">
+          <h2 class="board-title">✍️ Practice board</h2>
+          <div id="practice-stats" class="practice-stats"></div>
+        </div>
+        <nav id="stepper" class="stepper" aria-label="Steps"></nav>
+        <div id="practice-blocked" class="practice-blocked hidden"></div>
+        <div id="step-card" class="step-card"></div>
+        <div id="hint-box" class="hint-box hidden" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <!-- Tree visualizer -->
+    <section class="card tree-card" id="tree-card" aria-label="Tree visualizer">
+      <div class="tree-head">
+        <h2 class="board-title" id="tree-title">🌳 Your tree so far</h2>
+        <div class="tree-options">
+          <label>Layout
+            <select id="tv-layout" class="form-input form-input-sm">
+              <option value="rect">Rectangular</option>
+              <option value="radial">Radial (unrooted)</option>
+              <option value="clado">Cladogram</option>
+            </select>
+          </label>
+          <label id="tv-root-wrap">Root
+            <select id="tv-root" class="form-input form-input-sm">
+              <option value="asis">As built</option>
+              <option value="midpoint">Midpoint</option>
+            </select>
+          </label>
+          <label class="check-label"><input type="checkbox" id="tv-lengths" checked /> Branch lengths</label>
+          <label class="check-label" id="tv-heights-wrap"><input type="checkbox" id="tv-heights" /> Node heights</label>
+          <span class="tree-actions">
+            <button type="button" id="btn-newick" class="btn btn-secondary btn-sm" title="Copy the Newick string">Newick</button>
+            <button type="button" id="btn-svg" class="btn btn-secondary btn-sm" title="Download as SVG">⬇ SVG</button>
+            <button type="button" id="btn-png" class="btn btn-secondary btn-sm" title="Download as PNG">⬇ PNG</button>
+          </span>
+        </div>
+      </div>
+      <div id="tree-caption" class="tree-caption"></div>
+      <div id="tree-view" class="tree-view"></div>
+      <div id="tree-newick" class="newick hidden"></div>
+    </section>
+
+    <!-- Full solution -->
+    <section id="solution" class="solution hidden" aria-label="Full worked solution">
+      <div class="card">
+        <div class="section-head">
+          <h2 class="board-title">🎯 Full worked solution</h2>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-solution-close">✕ Hide</button>
+        </div>
+        <div id="sol-summary" class="sol-summary"></div>
+        <div id="sol-tree" class="tree-view"></div>
+        <div id="sol-steps" class="sol-steps"></div>
+        <h3 class="sub-title">📏 How well does the tree fit the distances?</h3>
+        <div id="sol-fit"></div>
+      </div>
+    </section>
+
+    <!-- Compare -->
+    <section id="compare" class="compare hidden" aria-label="Compare methods">
+      <div class="card">
+        <div class="section-head">
+          <h2 class="board-title">⚖️ Compare all four methods on this matrix</h2>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-compare-close">✕ Hide</button>
+        </div>
+        <div id="compare-note" class="compare-note"></div>
+        <div id="compare-grid" class="compare-grid"></div>
+        <h3 class="sub-title">Topology differences (Robinson-Foulds distance)</h3>
+        <p class="muted small">Number of branches (splits) found in one tree but not the other. 0 = same unrooted shape.</p>
+        <div id="compare-rf"></div>
+      </div>
+    </section>
+
+    <!-- Theory -->
+    <section class="card theory" id="theory">
+      <details>
+        <summary>📖 Theory &amp; formulas for all four methods (click to expand)</summary>
+        <div class="theory-grid">
+          <div class="theory-box">
+            <h4>UPGMA <span class="muted">— rooted, assumes a molecular clock</span></h4>
+            <ol>
+              <li>Find the smallest distance d(A,B).</li>
+              <li>New node at height <code>h = d(A,B) / 2</code>; branch to a child = <code>h − height(child)</code> (taxa are at height 0).</li>
+              <li>Distance to every other cluster X: <code>d(AB,X) = (|A|·d(A,X) + |B|·d(B,X)) / (|A| + |B|)</code> — i.e. the average over all taxa.</li>
+              <li>Repeat until one cluster remains.</li>
+            </ol>
+          </div>
+          <div class="theory-box">
+            <h4>WPGMA <span class="muted">— same as UPGMA except step 3</span></h4>
+            <ol>
+              <li>Same pair choice and heights as UPGMA.</li>
+              <li><code>d(AB,X) = (d(A,X) + d(B,X)) / 2</code> — each merged cluster counts equally, no matter how many taxa it holds.</li>
+            </ol>
+            <p class="theory-warn">⚠️ Often taught as “UPGMA”. Biopython's <code>upgma()</code> is WPGMA too. The two only differ once clusters of different sizes merge.</p>
+          </div>
+          <div class="theory-box">
+            <h4>Neighbor Joining <span class="muted">— unrooted, no clock needed</span></h4>
+            <ol>
+              <li>Net divergence <code>r(i) = Σₖ d(i,k)</code>.</li>
+              <li><code>Q(i,j) = (n−2)·d(i,j) − r(i) − r(j)</code> (some courses use <code>M(i,j) = d(i,j) − (r(i)+r(j))/(n−2)</code> — same minimum).</li>
+              <li>Join the pair with the <b>smallest Q</b> (not the smallest d!) at a new node u.</li>
+              <li>Branches: <code>δ(i,u) = d(i,j)/2 + (r(i) − r(j)) / (2(n−2))</code>, <code>δ(j,u) = d(i,j) − δ(i,u)</code>.</li>
+              <li>New distances: <code>d(u,k) = (d(i,k) + d(j,k) − d(i,j)) / 2</code>.</li>
+              <li>When 3 clusters remain, join them at one node: <code>x = (d(x,y) + d(x,z) − d(y,z)) / 2</code>.</li>
+            </ol>
+          </div>
+          <div class="theory-box">
+            <h4>Fitch-Margoliash <span class="muted">— unrooted, sequential clustering</span></h4>
+            <ol>
+              <li>Join the closest pair A, B.</li>
+              <li>Treat all other taxa as one group R. <code>d(A,R)</code>, <code>d(B,R)</code> = average distances to the taxa in R.</li>
+              <li>Three-point formula: <code>a = (d(A,B) + d(A,R) − d(B,R)) / 2</code>, <code>b = d(A,B) − a</code>.</li>
+              <li>If A (or B) is already a cluster, subtract its average internal depth: branch = <code>a − depth(A)</code>.</li>
+              <li>Distances to the merged cluster = average over its taxa (like UPGMA). Repeat; finish by joining the last 3.</li>
+            </ol>
+            <p class="muted small">This is the textbook procedure (e.g. Mount), identical to the <code>fitchtree</code> Python package. PHYLIP's <code>fitch</code> instead runs a least-squares search over topologies.</p>
+          </div>
+        </div>
+        <div class="theory-box">
+          <h4>Which method fits my data?</h4>
+          <ul>
+            <li><b>Ultrametric</b> matrix (for every 3 taxa, the two largest distances are equal) → a clock-like tree; UPGMA and WPGMA recover it exactly.</li>
+            <li><b>Additive</b> matrix (four-point condition) → some tree fits exactly; NJ always recovers it, even with unequal rates.</li>
+            <li>Real data are rarely either. UPGMA/WPGMA/FM always join the closest pair, so with very unequal rates they can get the topology wrong — NJ corrects for this using r.</li>
+            <li>NJ and FM can produce <b>negative branch lengths</b> on non-tree-like data; this is a property of the methods (drawn as red dashed branches).</li>
+            <li><b>Ties:</b> when several pairs share the minimum, any choice is valid, but the tree can change. This tool lets you pick any tied pair.</li>
+          </ul>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <footer class="app-footer">
+    Built for bioinformatics students &amp; educators · fully client-side ·
+    sister tool: <a href="https://alignment-aid-test.vercel.app/" target="_blank" rel="noopener">Bio-DP Alignment Aid</a>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
