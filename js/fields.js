@@ -79,8 +79,8 @@ export function buildGroups(step, { method, dp = 3, njConvention = 'Q', strict =
     groups.push({
       id: 'q', kind: 'q', title: `${isQ ? 'Q' : 'M'}-matrix`,
       instruction: isQ
-        ? `Fill Q(i, j) = (n − 2)·d(i, j) − r(i) − r(j) with n = ${n}.`
-        : `Fill M(i, j) = d(i, j) − (r(i) + r(j)) / (n − 2) with n = ${n}.`,
+        ? `Fill Q(i, j) = (n − 2)·d(i, j) − r(i) − r(j) with n = ${n}. <span class="muted">(Course uses M = d − (rᵢ+rⱼ)/(n−2)? Switch in ⚙️ Settings.)</span>`
+        : `Fill M(i, j) = d(i, j) − (r(i) + r(j)) / (n − 2) with n = ${n}. <span class="muted">(Switch back to Q in ⚙️ Settings.)</span>`,
       fields: qfields,
     });
   }

@@ -19,7 +19,10 @@ export function renderSolutionSteps({ steps, names, method, settings }) {
     const title = step.kind === 'triple'
       ? 'Final step — join the last three clusters'
       : step.isFinal ? `Final step — join ${esc(step.labels[0])} and ${esc(step.labels[1])} at the root` : `Step ${k + 1} — ${step.n} clusters`;
-    parts.push(`<div class="sol-step-head"><span class="sol-step-num">${step.isFinal ? '★' : k + 1}</span><h4>${title}</h4></div>`);
+    const gist = step.kind === 'triple'
+      ? step.triple.map(t => `${esc(step.labels[t.x])} ${fmt(t.value, dp)}`).join(' · ')
+      : `join ${esc(step.labels[step.pair[0]])} + ${esc(step.labels[step.pair[1]])} · branches ${fmt(step.branchI, dp)} / ${fmt(step.branchJ, dp)}`;
+    const head = `<summary class="sol-step-head"><span class="sol-step-num">${step.isFinal ? '★' : k + 1}</span><h4>${title}</h4><span class="sol-gist">${gist}</span></summary>`;
 
     const onQ = method === 'nj' && step.n > 2 && step.kind !== 'triple';
     const dTable = renderMatrix({
@@ -59,7 +62,7 @@ export function renderSolutionSteps({ steps, names, method, settings }) {
       parts.push(`<div class="sol-block"><div class="sol-label">Reduced matrix (new row highlighted)</div>${nTable}</div>`);
     }
     if (step.tie) parts.push(`<div class="sol-note">⚖️ Tie: ${step.candidates.length} pairs share the minimum value ${fmt(step.minValue, dp)}. This walkthrough follows the pair you chose on the practice board (or the first tied pair); another choice can give a different tree.</div>`);
-    return `<article class="sol-step" aria-label="${esc(info.short)} ${title}">${parts.join('')}</article>`;
+    return `<details class="sol-step" ${k === 0 ? 'open' : ''} aria-label="${esc(info.short)} ${title}">${head}<div class="sol-step-body">${parts.join('')}</div></details>`;
   }).join('');
 }
 

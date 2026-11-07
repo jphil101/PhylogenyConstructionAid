@@ -84,21 +84,30 @@
     </section>
 
     <!-- UPGMA / WPGMA naming disclaimer -->
-    <section class="disclaimer" id="disclaimer" role="note" aria-label="UPGMA versus WPGMA disclaimer">
-      <div class="disclaimer-icon" aria-hidden="true">⚠️</div>
+    <details class="disclaimer" id="disclaimer">
+      <summary>
+        <span class="disclaimer-icon" aria-hidden="true">⚠️</span>
+        <span class="disclaimer-sum"><strong>Heads-up: many courses teach WPGMA under the name “UPGMA”</strong> <span class="disc-more">Read more</span></span>
+        <span class="disc-chip" id="disclaimer-chip"></span>
+      </summary>
       <div class="disclaimer-body">
-        <strong>Heads-up: many courses teach WPGMA under the name “UPGMA”.</strong>
         Lecture slides, textbooks, exam answer keys — and even Biopython's <code>DistanceTreeConstructor.upgma()</code> — often compute the new distance as the
         <em>plain average</em> <code>(d(A,X) + d(B,X)) / 2</code>. That is <b>WPGMA</b>. True <b>UPGMA</b> weights by cluster size:
         <code>(|A|·d(A,X) + |B|·d(B,X)) / (|A| + |B|)</code>. Both agree whenever the two merged clusters have the same number of taxa (e.g. the first merge),
         so the difference only appears later on. <b>If your course's answers don't match the UPGMA tab, try the WPGMA tab.</b>
         <div class="disclaimer-live" id="disclaimer-live"></div>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-disclaimer-compare">⚖️ Compare UPGMA vs WPGMA</button>
       </div>
-      <button type="button" class="btn btn-secondary btn-sm" id="btn-disclaimer-compare">⚖️ Compare UPGMA vs WPGMA</button>
-    </section>
+    </details>
 
     <!-- Input -->
-    <section class="card" id="input-card" aria-label="Distance matrix input">
+    <details class="card input-card" id="input-card">
+      <summary class="input-summary">
+        <span class="input-sum-title">🔢 Problem</span>
+        <span class="input-sum-text" id="problem-summary"></span>
+        <span class="input-sum-action">✎ Edit matrix · enter your own · from sequences · import</span>
+      </summary>
+      <div class="input-body">
       <div class="tabs" role="tablist">
         <button type="button" role="tab" class="tab is-active" data-tab="matrix" aria-selected="true">🔢 Distance matrix</button>
         <button type="button" role="tab" class="tab" data-tab="seqs" aria-selected="false">🧬 From sequences</button>
@@ -172,11 +181,21 @@ E 8 9 7 3"></textarea>
           <button type="button" id="btn-export-csv" class="btn btn-secondary">⬇ Download current matrix (CSV)</button>
         </div>
       </div>
-    </section>
+      </div>
+    </details>
 
     <!-- Settings & actions -->
     <section class="toolbar card" id="toolbar" aria-label="Settings and actions">
-      <div class="settings">
+      <div class="actions">
+        <button type="button" id="btn-settings" class="btn btn-secondary btn-sm" aria-expanded="false" aria-controls="settings-panel" title="Decimals, tolerance, NJ convention, naming, matrix view, strict mode">⚙️ Settings</button>
+        <span class="actions-sep" aria-hidden="true"></span>
+        <button type="button" id="btn-restart" class="btn btn-secondary btn-sm" title="Start the practice again from step 1">↺ Restart</button>
+        <button type="button" id="btn-solution" class="btn btn-secondary btn-sm" title="Show every step worked out">👁️ Show Full Solution</button>
+        <button type="button" id="btn-compare" class="btn btn-secondary btn-sm" title="Build all four trees and compare them">⚖️ Compare Methods</button>
+        <button type="button" id="btn-report" class="btn btn-secondary btn-sm" title="Copy a text report of the full solution">📋 Copy Report</button>
+        <button type="button" id="btn-share" class="btn btn-secondary btn-sm" title="Copy a link to this exact problem">🔗 Share</button>
+      </div>
+      <div class="settings hidden" id="settings-panel">
         <label>Decimals
           <select id="set-dp" class="form-input form-input-sm">
             <option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option>
@@ -207,13 +226,6 @@ E 8 9 7 3"></textarea>
         </label>
         <label class="check-label" title="Also rewrite the unchanged cells of every reduced matrix"><input type="checkbox" id="set-strict" /> Strict (rewrite whole matrix)</label>
       </div>
-      <div class="actions">
-        <button type="button" id="btn-restart" class="btn btn-secondary btn-sm" title="Start the practice again from step 1">↺ Restart</button>
-        <button type="button" id="btn-solution" class="btn btn-secondary btn-sm" title="Show every step worked out">👁️ Show Full Solution</button>
-        <button type="button" id="btn-compare" class="btn btn-secondary btn-sm" title="Build all four trees and compare them">⚖️ Compare Methods</button>
-        <button type="button" id="btn-report" class="btn btn-secondary btn-sm" title="Copy a text report of the full solution">📋 Copy Report</button>
-        <button type="button" id="btn-share" class="btn btn-secondary btn-sm" title="Copy a link to this exact problem">🔗 Share</button>
-      </div>
     </section>
 
     <!-- Practice board -->
@@ -230,13 +242,14 @@ E 8 9 7 3"></textarea>
           <div class="calc-out"><span id="calc-result" class="calc-result"></span><button type="button" id="calc-use" class="btn btn-secondary btn-sm">↳ Use in box</button></div>
         </div>
         <label class="field-label" for="rough-notes">Notes for this step</label>
-        <textarea id="rough-notes" class="form-input mono rough-notes" rows="7" spellcheck="false" placeholder="Scratch space — saved separately for each step."></textarea>
+        <textarea id="rough-notes" class="form-input mono rough-notes" rows="4" spellcheck="false" placeholder="Scratch space — saved separately for each step."></textarea>
         <p class="rough-tip">Tip: answer boxes accept arithmetic too — type <code>(39+41)/2</code>.</p>
       </aside>
 
       <section class="card board" aria-label="Practice board">
         <div class="board-head">
           <h2 class="board-title">✍️ Practice board</h2>
+          <button type="button" id="btn-quick-random" class="btn btn-secondary btn-sm" title="Start a fresh random problem suited to this method">🎲 New random problem</button>
           <div id="practice-stats" class="practice-stats"></div>
         </div>
         <nav id="stepper" class="stepper" aria-label="Steps"></nav>
@@ -250,7 +263,8 @@ E 8 9 7 3"></textarea>
     <section class="card tree-card" id="tree-card" aria-label="Tree visualizer">
       <div class="tree-head">
         <h2 class="board-title" id="tree-title">🌳 Your tree so far</h2>
-        <div class="tree-options">
+        <button type="button" id="btn-tree-options" class="btn btn-secondary btn-sm" aria-expanded="false" aria-controls="tree-options">⚙️ Display &amp; export</button>
+        <div class="tree-options hidden" id="tree-options">
           <label>Layout
             <select id="tv-layout" class="form-input form-input-sm">
               <option value="rect">Rectangular</option>
@@ -283,13 +297,18 @@ E 8 9 7 3"></textarea>
       <div class="card">
         <div class="section-head">
           <h2 class="board-title">🎯 Full worked solution</h2>
-          <button type="button" class="btn btn-secondary btn-sm" id="btn-solution-close">✕ Hide</button>
+          <span class="section-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-sol-expand">Expand all steps</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-solution-close">✕ Hide</button>
+          </span>
         </div>
         <div id="sol-summary" class="sol-summary"></div>
         <div id="sol-tree" class="tree-view"></div>
         <div id="sol-steps" class="sol-steps"></div>
-        <h3 class="sub-title">📏 How well does the tree fit the distances?</h3>
-        <div id="sol-fit"></div>
+        <details class="sub-details">
+          <summary>📏 How well does the tree fit the distances?</summary>
+          <div id="sol-fit"></div>
+        </details>
       </div>
     </section>
 
@@ -302,9 +321,11 @@ E 8 9 7 3"></textarea>
         </div>
         <div id="compare-note" class="compare-note"></div>
         <div id="compare-grid" class="compare-grid"></div>
-        <h3 class="sub-title">Topology differences (Robinson-Foulds distance)</h3>
-        <p class="muted small">Number of branches (splits) found in one tree but not the other. 0 = same unrooted shape.</p>
-        <div id="compare-rf"></div>
+        <details class="sub-details">
+          <summary>Topology differences (Robinson-Foulds distance)</summary>
+          <p class="muted small">Number of branches (splits) found in one tree but not the other. 0 = same unrooted shape.</p>
+          <div id="compare-rf"></div>
+        </details>
       </div>
     </section>
 

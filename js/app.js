@@ -20,10 +20,10 @@ const store = safeStorage();
 const METHODS = ['upgma', 'wpgma', 'nj', 'fm'];
 
 const BANNERS = {
-  upgma: '<b>Rooted, clock-like tree.</b> Repeatedly join the two closest clusters; the new node sits at half their distance. Distances to the merged cluster are <b>size-weighted averages</b> (average over all taxa inside).',
-  wpgma: '<b>Rooted, clock-like tree.</b> Identical to UPGMA except the merged cluster\'s distance is the <b>simple average</b> of the two clusters\' distances, regardless of how many taxa each contains.',
-  nj: '<b>Unrooted tree, no clock assumed.</b> Compute net divergence r and the Q-matrix, join the pair with the <b>smallest Q</b>, then reduce with d(u,k) = (d(i,k) + d(j,k) − d(i,j)) / 2. The last three clusters meet at one node.',
-  fm: '<b>Unrooted tree.</b> Join the closest pair, treat everything else as one group R, and use the three-point formula to get branch lengths (subtracting depth already inside merged clusters). Distances average over taxa. The last three clusters meet at one node.',
+  upgma: 'Rooted, clock-like tree · join the closest pair · new distances are <b>size-weighted</b> averages.',
+  wpgma: 'Rooted, clock-like tree · join the closest pair · new distances are <b>plain</b> averages of the two clusters.',
+  nj: 'Unrooted tree, no clock · join the pair with the <b>smallest Q</b> (not the smallest d) · last three meet at one node.',
+  fm: 'Unrooted tree · join the closest pair · <b>three-point formula</b> against the rest (R) · last three meet at one node.',
 };
 
 class App {
@@ -112,12 +112,19 @@ class App {
     $('btn-taxa-plus').addEventListener('click', () => this.resize(this.names.length + 1));
     document.querySelectorAll('[data-random]').forEach(b => b.addEventListener('click', () => {
       const { names, D } = randomMatrix(this.names.length || 5, b.dataset.random);
-      this.setMatrix(names, D);
+      this.setMatrix(names, D, { label: `Random ${b.dataset.random} matrix` });
       this.toast(`New random ${b.dataset.random} matrix with ${names.length} taxa.`, 'info');
     }));
+    $('btn-quick-random').addEventListener('click', () => {
+      // clock-like for UPGMA/WPGMA, tree-like for NJ/FM: the methods' natural practice cases
+      const kind = METHOD_INFO[this.method].rooted ? 'ultrametric' : 'additive';
+      const { names, D } = randomMatrix(this.names.length || 5, kind);
+      this.setMatrix(names, D, { label: `Random ${kind} matrix` });
+      this.toast(`New random ${kind} problem with ${names.length} taxa. (Change the size or type under 🔢 Problem.)`, 'info');
+    });
     $('btn-clear-matrix').addEventListener('click', () => {
       const n = this.names.length;
-      this.setMatrix(this.names, Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 0 : NaN))));
+      this.setMatrix(this.names, Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 0 : NaN))), { label: 'Custom matrix' });
     });
     const ed = $('matrix-editor');
     ed.addEventListener('input', e => this.onEditorInput(e));
@@ -132,7 +139,7 @@ class App {
         const { names, D } = parseMatrixText($('paste-input').value);
         if (names.length < 3) throw new Error('Need at least 3 taxa.');
         if (names.length > 12) throw new Error('At most 12 taxa are supported.');
-        this.setMatrix(names, D);
+        this.setMatrix(names, D, { label: 'Imported matrix' });
         this.showTab('matrix');
         this.toast(`Imported a ${names.length}×${names.length} matrix.`, 'success');
       } catch (err) { this.toast(err.message, 'error'); }
@@ -154,6 +161,19 @@ class App {
     $('btn-disclaimer-compare').addEventListener('click', () => this.toggleSection('compare', true));
     $('btn-report').addEventListener('click', () => this.copyReport());
     $('btn-share').addEventListener('click', () => this.share());
+    const toggle = (btnId, panelId) => $(btnId).addEventListener('click', () => {
+      const open = $(panelId).classList.toggle('hidden') === false;
+      $(btnId).setAttribute('aria-expanded', String(open));
+      $(btnId).classList.toggle('btn-active', open);
+    });
+    toggle('btn-settings', 'settings-panel');
+    toggle('btn-tree-options', 'tree-options');
+    $('btn-sol-expand').addEventListener('click', () => {
+      const steps = [...document.querySelectorAll('#sol-steps details.sol-step')];
+      const open = !steps.every(d => d.open);
+      steps.forEach(d => { d.open = open; });
+      $('btn-sol-expand').textContent = open ? 'Collapse all steps' : 'Expand all steps';
+    });
 
     // tree options
     ['tv-layout', 'tv-root', 'tv-lengths', 'tv-heights'].forEach(id => $(id).addEventListener('change', () => { this.renderTree(); this.refreshOutputs(); }));
@@ -186,7 +206,8 @@ class App {
 
   /* ---------------------------------------------------------------- matrix */
 
-  setMatrix(names, D, { keepPractice = false } = {}) {
+  setMatrix(names, D, { keepPractice = false, label } = {}) {
+    if (label !== undefined) this.problemName = label;
     this.names = names.slice();
     this.D = D.map(r => r.slice());
     this.renderEditor();
@@ -201,8 +222,19 @@ class App {
     const nm = Array.from({ length: n }, (_, i) => this.names[i] ?? this.uniqueName(names[i]));
     const D = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 0 : (this.D[i] && this.D[i][j] !== undefined ? this.D[i][j] : NaN))));
     const grew = n > this.names.length;
-    this.setMatrix(nm, D);
+    this.setMatrix(nm, D, { label: this.editedLabel() });
     if (grew) this.toast(`Added taxon ${nm[n - 1]} — fill in its row to continue.`, 'info');
+  }
+
+  editedLabel() {
+    const n = this.problemName || 'Custom matrix';
+    return n.endsWith('(edited)') || n === 'Custom matrix' ? n : `${n} (edited)`;
+  }
+
+  updateProblemSummary() {
+    const n = this.names.length;
+    const list = this.names.length <= 8 ? this.names.join(', ') : `${this.names.slice(0, 7).join(', ')}, …`;
+    $('problem-summary').innerHTML = `<b>${esc(this.problemName || 'Custom matrix')}</b> · ${n} taxa <span class="muted">(${esc(list)})</span>${this.valid ? '' : ' · <span class="neg-note">needs fixing</span>'}`;
   }
 
   uniqueName(base) {
@@ -250,6 +282,7 @@ class App {
       const head = $('matrix-editor').querySelectorAll('thead .mx-col')[i];
       if (head) head.innerHTML = chip(this.names[i], i);
     } else return;
+    this.problemName = this.editedLabel();
     clearTimeout(this.editTimer);
     this.editTimer = setTimeout(() => { this.validate(); this.startPractice(); }, 450);
   }
@@ -273,9 +306,11 @@ class App {
     const props = $('matrix-props');
     if (!this.valid) {
       props.innerHTML = `<div class="prop prop-bad">⛔ ${issues.join(' ')}</div>`;
-      $('practice-blocked').innerHTML = '⛔ Fix the distance matrix above to start practising.';
+      $('practice-blocked').innerHTML = '⛔ Fix the distance matrix (under 🔢 Problem, above) to start practising.';
       $('practice-blocked').classList.remove('hidden');
+      $('input-card').open = true;
       this.updateDisclaimerLive();
+      this.updateProblemSummary();
       return false;
     }
     $('practice-blocked').classList.add('hidden');
@@ -289,12 +324,14 @@ class App {
       p(add.ok, 'Additive', 'tree-like → NJ gives a perfect fit', 'not perfectly tree-like → no tree fits exactly', add.example),
     ].join('');
     this.updateDisclaimerLive();
+    this.updateProblemSummary();
     return true;
   }
 
   updateDisclaimerLive() {
     const el = $('disclaimer-live');
-    if (!this.valid) { el.innerHTML = ''; return; }
+    const chipEl = $('disclaimer-chip');
+    if (!this.valid) { el.innerHTML = ''; chipEl.textContent = ''; chipEl.className = 'disc-chip'; return; }
     const u = runMethod(this.names, this.D, 'upgma', { labelStyle: this.settings.labelStyle });
     const w = runMethod(this.names, this.D, 'wpgma', { labelStyle: this.settings.labelStyle });
     const k = u.steps.findIndex((s, idx) => {
@@ -303,6 +340,8 @@ class App {
     });
     const dp = this.settings.dp;
     const hu = u.tree.nodes[u.tree.root].height; const hw = w.tree.nodes[w.tree.root].height;
+    chipEl.textContent = k === -1 ? 'Same answer on this matrix' : `Differ from step ${k + 1} on this matrix`;
+    chipEl.className = `disc-chip ${k === -1 ? 'is-same' : 'is-diff'}`;
     el.innerHTML = k === -1
       ? `✅ <b>On this matrix UPGMA and WPGMA give exactly the same answer</b> (root height ${fmt(hu, dp)}).`
       : `🔎 <b>On this matrix they differ from step ${k + 1}</b> (the reduced matrix after merging clusters of unequal size) — root height UPGMA ${fmt(hu, dp)} vs WPGMA ${fmt(hw, dp)}${robinsonFoulds(u.tree, w.tree).rf ? ', and the tree shape changes too' : ''}.`;
@@ -337,9 +376,10 @@ class App {
       this.computeFromSequences({ quiet: true });
       this.showTab('seqs');
     } else {
-      this.setMatrix(p.names, p.matrix);
+      this.setMatrix(p.names, p.matrix, { label: p.name });
       this.showTab('matrix');
     }
+    if (p.sequences) { this.problemName = p.name; this.updateProblemSummary(); }
     if (!quiet) this.toast(`Loaded: ${p.name}. ${p.description}`, 'info', 9000);
   }
 
@@ -355,7 +395,7 @@ class App {
       out.innerHTML = `<div class="seq-note">${esc(DISTANCE_MODELS[model].name)}: <code>${esc(DISTANCE_MODELS[model].formula)}</code>. The matrix below has been loaded — switch to the <b>Distance matrix</b> tab to see or edit it.</div>
         <div class="mx-scroll"><table class="fit-table"><thead><tr><th>Pair</th><th>Differences / sites</th><th>Working</th><th>Distance</th></tr></thead><tbody>${rows}</tbody></table></div>`;
       const D = res.D.map(r => r.map(v => Number(v.toFixed(dp))));
-      this.setMatrix(res.names, D);
+      this.setMatrix(res.names, D, { label: `From sequences (${DISTANCE_MODELS[model].name})` });
       if (!quiet) this.toast(`Built a ${res.names.length}×${res.names.length} distance matrix from the sequences.`, 'success');
     } catch (err) {
       out.innerHTML = `<div class="prop prop-bad">⛔ ${esc(err.message)}</div>`;
@@ -496,6 +536,7 @@ class App {
     const tv = $('sol-tree');
     tv.innerHTML = renderTreeSVG(this.treeOpts({ tree: res.tree, width: Math.min(1100, tv.clientWidth || 720) }));
     $('sol-steps').innerHTML = renderSolutionSteps({ steps: res.steps, names: this.names, method: this.method, settings: this.settings });
+    $('btn-sol-expand').textContent = 'Expand all steps';
     $('sol-fit').innerHTML = `<p class="muted small">Tree (patristic) distance = sum of branch lengths on the path between two taxa. ${fit.exact ? '<b>The tree reproduces every distance exactly.</b>' : `Largest residual ${fmt(fit.maxAbs, dp)}; sum of squared residuals ${fmt(fit.sse, dp)}.`}</p>${renderFitTable({ names: this.names, D: this.D, P, dp })}`;
   }
 
@@ -585,7 +626,7 @@ class App {
       if (n < 3 || n > 12) throw new Error('bad size');
       const D = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 0 : Number(i > j ? s.d[i][j] : s.d[j][i]))));
       if (METHODS.includes(s.m)) this.setMethod(s.m, { quiet: true });
-      this.setMatrix(s.n.map(String), D);
+      this.setMatrix(s.n.map(String), D, { label: 'Shared problem' });
       return true;
     } catch {
       this.toast('That share link could not be read — loaded the default example instead.', 'warning');

@@ -449,3 +449,79 @@ textarea.form-input { resize: vertical; line-height: 1.45; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ==========================================================================
+   Collapsible sections (less clutter: details stay one click away)
+   ========================================================================== */
+details > summary { list-style: none; cursor: pointer; }
+details > summary::-webkit-details-marker { display: none; }
+.disclaimer > summary::after, .input-summary::after, .sol-step-head::after, .sub-details > summary::after {
+  content: "▸"; color: var(--text-muted); font-size: 0.9rem; transition: transform .15s; flex-shrink: 0;
+}
+.disclaimer[open] > summary::after, .input-card[open] > .input-summary::after,
+.sol-step[open] > .sol-step-head::after, .sub-details[open] > summary::after { transform: rotate(90deg); }
+summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 6px; }
+
+/* compact method banner */
+.method-banner { padding: 0.5rem 0.85rem; align-items: center; }
+.method-badge { max-width: none; }
+.method-text { font-size: 0.86rem; }
+
+/* disclaimer: one line until opened */
+.disclaimer { display: block; padding: 0; font-size: 0.86rem; }
+.disclaimer > summary { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.85rem; flex-wrap: wrap; }
+.disclaimer > summary .disclaimer-icon { font-size: 1.05rem; }
+.disclaimer-sum { flex: 1; min-width: 12rem; }
+.disclaimer-sum strong { display: inline; color: var(--warn-text); margin: 0; font-size: 0.88rem; }
+.disc-more { font-size: 0.78rem; color: var(--text-muted); text-decoration: underline; text-underline-offset: 2px; margin-left: 0.25rem; }
+.disclaimer[open] .disc-more { display: none; }
+.disc-chip { font-size: 0.72rem; font-weight: 800; padding: 0.15rem 0.55rem; border-radius: 999px; white-space: nowrap; }
+.disc-chip:empty { display: none; }
+.disc-chip.is-same { background: var(--ok-soft); color: var(--ok-text); border: 1px solid color-mix(in srgb, var(--ok) 35%, transparent); }
+.disc-chip.is-diff { background: var(--bg-card); color: var(--warn-text); border: 1px solid var(--warn-border); }
+.disclaimer-body { padding: 0 0.95rem 0.8rem 2.6rem; display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start; }
+.disclaimer-body > :first-child { margin-top: 0; }
+.disclaimer-live { margin-top: 0; width: 100%; }
+
+/* problem / input card */
+.input-card { padding: 0; }
+.input-summary { display: flex; align-items: center; gap: 0.4rem 0.75rem; padding: 0.7rem 1rem; flex-wrap: wrap; }
+.input-sum-title { font-weight: 800; }
+.input-sum-text { flex: 1; min-width: 12rem; font-size: 0.88rem; }
+.input-sum-action { font-size: 0.78rem; font-weight: 700; color: var(--primary); }
+.input-card[open] .input-sum-action { display: none; }
+.input-body { padding: 0.25rem 1.15rem 1rem; border-top: 1px solid var(--border-subtle); }
+.input-body .tabs { margin-top: 0.4rem; }
+
+/* toolbar: actions first, settings on demand */
+.toolbar { flex-direction: column; align-items: stretch; gap: 0.6rem; }
+.actions-sep { width: 1px; align-self: stretch; background: var(--border-subtle); margin: 0 0.15rem; }
+#settings-panel { padding-top: 0.6rem; border-top: 1px dashed var(--border-subtle); }
+
+/* practice header */
+.board-head .board-title { margin-right: auto; }
+.board-head { gap: 0.5rem 0.75rem; }
+
+/* tree card */
+.tree-head { align-items: center; }
+.tree-head .board-title { margin-right: auto; }
+#tree-options { width: 100%; padding-top: 0.5rem; border-top: 1px dashed var(--border-subtle); }
+
+/* solution steps */
+.sol-step { display: block; padding: 0; }
+.sol-step-head { display: flex; align-items: center; gap: 0.55rem; padding: 0.65rem 0.9rem; flex-wrap: wrap; }
+.sol-gist { margin-left: auto; font-family: var(--font-mono); font-size: 0.78rem; color: var(--text-muted); }
+.sol-step-body { padding: 0 0.95rem 0.85rem; display: flex; flex-direction: column; gap: 0.6rem; }
+.section-actions { display: inline-flex; gap: 0.4rem; flex-wrap: wrap; }
+.sub-details > summary { display: flex; align-items: center; gap: 0.5rem; font-weight: 800; font-size: 0.95rem; padding: 0.35rem 0; }
+.sub-details > summary::after { order: -1; }
+.sub-details[open] > summary { margin-bottom: 0.4rem; }
+
+@media (max-width: 760px) {
+  .disclaimer-body { padding-left: 0.95rem; }
+  .sol-gist { margin-left: 0; width: 100%; }
+  .actions-sep { display: none; }
+}
+.theory summary { display: flex; align-items: center; gap: 0.5rem; }
+.theory summary::before { content: "▸"; color: var(--text-muted); transition: transform .15s; }
+.theory details[open] > summary::before { transform: rotate(90deg); }

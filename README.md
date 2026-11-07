@@ -16,7 +16,7 @@ Sister tool of [Bio-DP Alignment Aid](https://github.com/jphil101/AlignmentAidTe
 Many lecture slides, textbooks, exam answer keys, and even **Biopython's `DistanceTreeConstructor.upgma()`**, compute the distance to a merged cluster as the **plain average** `(d(A,X) + d(B,X)) / 2`. That is **WPGMA**.
 True **UPGMA** weights by cluster size: `(|A|·d(A,X) + |B|·d(B,X)) / (|A| + |B|)`.
 
-The two only differ once clusters of **different sizes** are merged, so the first step always agrees. The app shows this disclaimer on the UPGMA and WPGMA tabs, tells you **from which step** the two methods disagree on the current matrix, and can draw them side by side.
+The two only differ once clusters of **different sizes** are merged, so the first step always agrees. On the UPGMA and WPGMA tabs, the app shows this as a collapsed note (click to read). A badge on the note tells you **from which step** the two methods disagree on the current matrix, and can draw them side by side.
 **If your course's answers don't match the UPGMA tab, try the WPGMA tab.**
 
 ---
@@ -69,6 +69,11 @@ The two only differ once clusters of **different sizes** are merged, so the firs
   - a DNA-sequence example.
 
 ### Other
+- **Uncluttered by default:** only what you need to practise is open: the method, the practice board with rough work, and the live tree. Everything else is folded away one click from where you need it:
+  - the UPGMA/WPGMA note (a badge says whether the two differ on the current matrix);
+  - the problem editor (a summary bar names the current problem; it opens itself if the matrix needs fixing);
+  - ⚙️ Settings, ⚙️ Display & export, solution steps, fit/RF tables and theory.
+- **🎲 New random problem** on the practice board: clock-like for UPGMA/WPGMA, tree-like for NJ/FM.
 - **❓ Guided tutorial:** a skippable spotlight tour that opens on the first visit. Replay it from the header. It works on phones.
 - **🔗 Share link:** the URL encodes the matrix and method.
 - **📋 Copy report:** a plain-text report of the full solution.
