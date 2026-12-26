@@ -11,58 +11,90 @@ import { clean } from './engine.js';
  * Parse a pasted matrix. Supports:
  *  - PHYLIP (first line = number of taxa, then "name d1 d2 ...", full or lower-triangular)
  *  - CSV / TSV / whitespace tables, with or without a header row and/or a name column
- *  - lower-triangular input (row i has i or i+1 numbers)
+ *  - lower- or upper-triangular input, with or without the diagonal
+ *  - names with spaces, when columns are separated by commas, tabs, semicolons or |
+ *  - decimal commas, when columns are separated by tabs or semicolons
  * Returns { names, D } or throws an Error with a helpful message.
  */
 export function parseMatrixText(text) {
-  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+  const lines = text.split(/\r?\n/).filter(l => l.trim() && !l.trim().startsWith('#'));
   if (!lines.length) throw new Error('Nothing to import — paste a matrix first.');
-  let rows = lines.map(l => l.split(/[\s,;\t|]+/).filter(Boolean));
+  let rows = lines.map(splitRow);
   const isNum = t => /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(t);
 
   // PHYLIP header: a single integer on the first line
   if (rows[0].length === 1 && /^\d+$/.test(rows[0][0]) && rows.length === Number(rows[0][0]) + 1) rows = rows.slice(1);
 
-  // Header row = all non-numeric tokens
+  // Header row = no numbers in it, or the same labels as the first column (taxa may be called 1, 2, 3)
+  const top = rows[0][0] === '' ? rows[0].slice(1) : rows[0];
+  const numericLabels = top.length > 1 && rows.length === top.length + 1
+    && rows.slice(1).every((r, i) => r[0] === top[i] && r.length === rows.length);
   let headerNames = null;
-  if (rows[0].length > 1 && rows[0].every(t => !isNum(t))) {
-    headerNames = rows[0];
+  if (numericLabels || (top.length > 1 && top.every(t => t && t !== '-' && !isNum(t)))) {
+    headerNames = top;
     rows = rows.slice(1);
   }
   const names = [];
   const values = rows.map((r, i) => {
     let toks = r;
-    if (!isNum(toks[0])) { names.push(toks[0]); toks = toks.slice(1); } else names.push(null);
+    if (numericLabels || (toks[0] && toks[0] !== '-' && !isNum(toks[0]))) { names.push(toks[0]); toks = toks.slice(1); } else names.push(null);
     toks.forEach(t => { if (!isNum(t) && t !== '-' && t !== '') throw new Error(`Row ${i + 1}: "${t}" is not a number.`); });
-    return toks.map(t => (t === '-' ? null : Number(t)));
+    return toks.map(t => (t === '-' || t === '' ? null : Number(t)));
   });
-  const n = values.length;
+  let n = values.length;
+  // A bare triangle without its zero diagonal has one row fewer than it has taxa
+  if (names.every(x => x === null) && !headerNames) {
+    const noDiagonal = pick => values.every((r, i) => pick(r, i));
+    if (noDiagonal((r, i) => r.length === i + 1 && r[i] !== 0 && r[i] !== null)) values.unshift([]);
+    else if (noDiagonal((r, i) => r.length === n - i && r[0] !== 0 && r[0] !== null)) values.push([]);
+    n = values.length;
+  }
   if (n < 2) throw new Error('Need at least 2 rows.');
   const full = values.every(r => r.length === n);
   const lowerIncl = values.every((r, i) => r.length === i + 1);
   const lowerExcl = values.every((r, i) => r.length === i);
   const upperIncl = values.every((r, i) => r.length === n - i);
+  const upperExcl = values.every((r, i) => r.length === n - i - 1);
+  if (!(full || lowerIncl || lowerExcl || upperIncl || upperExcl)) {
+    throw new Error(`Couldn't read the matrix shape: expected ${n} values per row (full matrix) or a triangle (1, 2, 3 … values, or the reverse).`);
+  }
+  const at = (i, j) => {
+    if (full) return values[i][j];
+    if (lowerIncl || lowerExcl) return i >= j ? values[i][j] : undefined;
+    return i <= j ? values[i][j - i - (upperIncl ? 0 : 1)] : undefined;
+  };
   const D = Array.from({ length: n }, () => new Array(n).fill(0));
   for (let i = 0; i < n; i++) {
+    if (at(i, i)) throw new Error(`Row ${i + 1} has ${at(i, i)} on the diagonal, but a taxon's distance to itself is 0. Is this a similarity matrix, or a shifted one?`);
     for (let j = 0; j < n; j++) {
       if (i === j) continue;
-      let v;
-      if (full) v = values[i][j] ?? values[j][i];
-      else if (lowerIncl || lowerExcl) v = i > j ? values[i][j] : values[j][i];
-      else if (upperIncl) v = i < j ? values[i][j - i] : values[j][i - j];
-      else throw new Error(`Couldn't read the matrix shape: expected ${n} values per row (full matrix) or a lower triangle (1, 2, 3 … values).`);
+      const v = at(i, j) ?? at(j, i);
       if (v === null || v === undefined || Number.isNaN(v)) throw new Error(`Missing value for row ${i + 1}, column ${j + 1}.`);
       D[i][j] = v;
     }
   }
-  if (full) {
-    for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) {
-      if (Math.abs(D[i][j] - D[j][i]) > 1e-9) throw new Error(`Matrix is not symmetric at row ${i + 1}, column ${j + 1} (${D[i][j]} vs ${D[j][i]}).`);
-    }
+  for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) {
+    if (Math.abs(D[i][j] - D[j][i]) > 1e-9) throw new Error(`Matrix is not symmetric at row ${i + 1}, column ${j + 1} (${D[i][j]} vs ${D[j][i]}).`);
   }
-  let finalNames = names.every(Boolean) ? names : (headerNames && headerNames.length >= n ? headerNames.slice(-n) : null);
+  let finalNames = names.length === n && names.every(Boolean) ? names : (headerNames && headerNames.length >= n ? headerNames.slice(-n) : null);
   if (!finalNames) finalNames = defaultNames(n);
+  const twice = finalNames.find((nm, i) => finalNames.indexOf(nm) !== i);
+  if (twice) throw new Error(`Two taxa are called "${twice}". Every taxon needs its own name.`);
   return { names: finalNames, D };
+}
+
+/** Split on commas, tabs, semicolons or | if the line has any, otherwise on spaces. */
+function splitRow(line) {
+  const text = line.replace(/^ +| +$/g, '');
+  // With another separator present, "1,5" is a decimal comma
+  const s = /[;\t]/.test(text) ? text.replace(/(^|[;\t]\s*)([-+]?\d+),(\d+)(?=\s*([;\t]|$))/g, '$1$2.$3') : text;
+  const cells = /[,;\t|]/.test(s) ? s.split(/ *[,;\t|] */) : s.split(/\s+/);
+  // Markdown-style tables start and end with a separator
+  if (s.startsWith('|')) cells.shift();
+  if (s.endsWith('|')) cells.pop();
+  return cells
+    .flatMap(c => (/^[-+\d.\seE]+$/.test(c) ? c.trim().split(/\s+/) : [c.trim()])) // "A, 1 2 3": mixed separators
+    .map(c => c.replace(/^"(.*)"$/, '$1'));
 }
 
 export function defaultNames(n) {

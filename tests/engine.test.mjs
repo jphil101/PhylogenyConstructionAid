@@ -126,6 +126,19 @@ test('matrix import: full, lower triangle, PHYLIP with names', () => {
   assert.throws(() => parseMatrixText('0 1\n2 0'), /symmetric/);
 });
 
+test('matrix import: spreadsheet, triangle and label variants', () => {
+  const D = [[0, 3, 4], [3, 0, 5], [4, 5, 0]];
+  const read = text => parseMatrixText(text);
+  assert.deepEqual(read('A,,3,4\nB,,,5\nC,,,').D, D);                         // upper triangle, blank cells
+  assert.deepEqual(read('3\n4 5').D, D);                                      // bare lower triangle, no diagonal
+  assert.deepEqual(read('3 4\n5').D, D);                                      // bare upper triangle, no diagonal
+  assert.deepEqual(read('A;0;3,0;4,0\nB;3,0;0;5,0\nC;4,0;5,0;0').D, D);       // decimal commas
+  assert.deepEqual(read('1 2 3\n1 0 3 4\n2 3 0 5\n3 4 5 0'), { names: ['1', '2', '3'], D });
+  assert.deepEqual(read('Homo sapiens,0,3,4\nPan,3,0,5\nGorilla,4,5,0'), { names: ['Homo sapiens', 'Pan', 'Gorilla'], D });
+  assert.throws(() => read('A 1 .3 .4\nB .3 1 .5\nC .4 .5 1'), /diagonal/);  // similarity, not distance
+  assert.throws(() => read('A 0 3 4\nA 3 0 5\nC 4 5 0'), /own name/);
+});
+
 test('sequence distances: counts, p, JC69', () => {
   const seqs = parseSequences('ACGTACGTAC\nACGTACGTTC\nTCGTACGTTA');
   const m = distanceMatrixFromSequences(seqs, 'count');
