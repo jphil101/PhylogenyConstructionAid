@@ -605,8 +605,8 @@ class App {
     L.push(`Fit: PSD = ${fmt(fit.psd, 2)}%, cophenetic r = ${fmt(fit.r, 4)}, SSE = ${fmt(fit.sse, dp)}`, '='.repeat(64));
     const text = L.join('\n').replace(/−/g, '-');
     const ok = await copyText(text);
-    this.toast(ok ? 'Full report copied to clipboard.' : 'Clipboard unavailable — report printed to the console.', ok ? 'success' : 'warning');
-    if (!ok) console.log(text);
+    if (!ok) download('phylogeny-report.txt', text);
+    this.toast(ok ? 'Full report copied to clipboard.' : 'Clipboard unavailable, so the report was saved as a text file.', 'success');
   }
 
   writeHash() {

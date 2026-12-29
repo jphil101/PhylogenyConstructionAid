@@ -45,8 +45,9 @@ export class PracticeBoard {
     const structural = prev.njConvention !== settings.njConvention || prev.strict !== settings.strict || prev.labelStyle !== settings.labelStyle;
     if (structural) {
       // Q vs M and strict mode change which fields exist: clear answers of unfinished steps.
+      const onlyLabels = prev.njConvention === settings.njConvention && prev.strict === settings.strict;
       for (let k = 0; k < this.steps.length; k++) {
-        if (!this.done.has(k)) { this.answers.delete(k); this.status.delete(k); }
+        if (!onlyLabels && !this.done.has(k)) { this.answers.delete(k); this.status.delete(k); }
       }
       this.recompute();
     }
@@ -92,7 +93,8 @@ export class PracticeBoard {
     const p = this.pairOf(k);
     return !!p && (p.status === OK || p.status === REVEALED);
   }
-  tol() { return Number(this.ctx.settings.tol) || 0.01; }
+  // Never stricter than the number of decimals shown: 3.3 is right when the hint says 3.3
+  tol() { return Math.max(Number(this.ctx.settings.tol) || 0.01, 0.5 * 10 ** -this.ctx.settings.dp); }
 
   isFieldOk(k, f) {
     const s = this.st(k)[f.id];
